@@ -1,0 +1,98 @@
+public record AiClassificationRequest(
+public record AiClassificationResponse(
+public record AiComplaintPayload(
+public record AiDuplicateRequest(AiComplaintPayload complaint, List<AiComplaintPayload> candidates) {
+public record AiDuplicateResponse(List<Match> matches) {
+    public record Match(@JsonProperty("complaint_id") Long complaintId, Double similarity) {
+public record AiPredictionResponse(
+public enum AiReviewDecision {
+public record AiReviewRequest(
+        @NotNull AiReviewDecision decision,
+        @Size(max = 1000) String notes) {
+public enum DuplicateDecision {
+public record DuplicateLinkResponse(
+    public record Candidate(Long id, String complaintNumber, String title, ComplaintStatus status) {
+public record DuplicateReviewRequest(@NotNull DuplicateDecision decision) {
+public record AnalyticsFilter(Instant from, Instant toExclusive, Long departmentId) {
+public record DistributionItem(String key, String label, long count) {
+public enum Granularity {
+    private final String mysqlFormat;
+public record ResolutionTimeResponse(
+    public record CategoryAverage(String category, long resolvedCount, double averageHours) {
+public record SummaryResponse(
+public record TrendPoint(String period, long created, long resolved) {
+public record AssignmentResponse(
+public record AssignRequest(
+        @NotNull Long departmentId,
+        @Size(max = 1000) String remarks) {
+public record WorkloadResponse(
+    public record OfficerWorkload(Long officerId, String officerName, long openComplaints) {
+public record AuthResponse(String accessToken, String tokenType, long expiresInSeconds, UserResponse user) {
+public record LoginRequest(
+        @NotBlank @Email String email,
+        @NotBlank String password) {
+public record AttachmentResponse(
+public record ChangeStatusRequest(
+        @NotNull ComplaintStatus newStatus,
+        @Size(max = 1000) String remarks) {
+public record ClassificationUpdateRequest(Category category, Priority priority) {
+public record ComplaintResponse(
+public record ComplaintSearchCriteria(
+public record ComplaintSearchRequest(
+public record ComplaintSnapshot(
+public record ComplaintSummaryResponse(
+public record CreateComplaintRequest(
+        @NotBlank @Size(max = 200) String title,
+        @NotBlank @Size(min = 10, max = 5000) String description,
+        @NotNull @DecimalMin("-90.0") @DecimalMax("90.0") BigDecimal latitude,
+        @NotNull @DecimalMin("-180.0") @DecimalMax("180.0") BigDecimal longitude,
+        @Size(max = 500) String addressText,
+public record DepartmentRef(Long id, String name, String code) {
+public record StatusChangeResponse(
+public record StatusHistoryResponse(
+public record UpdateComplaintRequest(
+        @NotBlank @Size(max = 200) String title,
+        @NotBlank @Size(min = 10, max = 5000) String description,
+        @NotNull @DecimalMin("-90.0") @DecimalMax("90.0") BigDecimal latitude,
+        @NotNull @DecimalMin("-180.0") @DecimalMax("180.0") BigDecimal longitude,
+        @Size(max = 500) String addressText,
+public record UserRef(Long id, String fullName) {
+public record WithdrawRequest(@Size(max = 500) String reason) {
+public record AssignOfficerRequest(@NotNull Long userId) {
+public record DepartmentRequest(
+        @NotBlank @Size(max = 150) String name,
+        @NotBlank @Pattern(regexp = "^[A-Z0-9_]{2,30}$", message = "Code must be 2-30 characters: A-Z, 0-9 and _")
+        @Size(max = 1000) String description,
+public record DepartmentResponse(Long id, String name, String code, String description, boolean active) {
+public record HotspotResponse(
+public record LocationFilterRequest(
+public record MapMarkerResponse(
+public record MapMarkersResponse(List<MapMarkerResponse> markers, int returned, long total, boolean truncated) {
+public record ChangePasswordRequest(
+        @NotBlank String currentPassword,
+        @NotBlank @Size(min = 8, max = 72, message = "Password must be 8-72 characters") String newPassword) {
+public record CreateUserRequest(
+        @NotBlank @Email @Size(max = 255) String email,
+        @NotBlank @Size(min = 8, max = 72) String password,
+        @NotBlank @Size(max = 150) String fullName,
+        @NotNull Role role,
+public record RegisterRequest(
+        @NotBlank @Email @Size(max = 255) String email,
+        @NotBlank @Size(min = 8, max = 72, message = "Password must be 8-72 characters") String password,
+        @NotBlank @Size(max = 150) String fullName,
+public record UpdateProfileRequest(
+        @NotBlank @Size(max = 150) String fullName,
+public record UpdateRoleRequest(@NotNull Role role, Long departmentId) {
+public record UpdateStatusRequest(@NotNull Boolean enabled) {
+public record UserResponse(
+public enum EvidenceDecision {
+public record EvidenceResponse(
+public record EvidenceReviewRequest(
+        @NotNull EvidenceDecision decision,
+        @Size(max = 1000) String remarks) {
+public record FeedbackRequest(
+        @NotNull @Min(1) @Max(5) Integer rating,
+        @Size(max = 1000) String comment,
+        @NotNull Boolean satisfied) {
+public record FeedbackResponse(
+public record ReopenRequest(@NotBlank @Size(max = 1000) String reason) {

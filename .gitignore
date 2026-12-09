@@ -1,0 +1,44 @@
+﻿# Environment variables and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Java / Maven
+**/target/
+*.class
+
+# Python
+**/.venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / React
+**/node_modules/
+**/dist/
+
+# Local uploads and databases
+**/uploads/
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and backups
+*.log
+*.backup
+
+# Local history and test data
+civicpulse-backend/Get-History.txt
+civicpulse-backend/complaint-test.json
+
+# Unused root npm lockfile
+/package-lock.json

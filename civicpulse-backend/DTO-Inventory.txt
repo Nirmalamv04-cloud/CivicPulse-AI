@@ -1,0 +1,925 @@
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\ai\dto\AiClassificationRequest.java ==========
+package com.civicpulse.ai.dto;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+/** POST {AI_BASE_URL}/api/v1/classify */
+public record AiClassificationRequest(
+        @JsonProperty("complaint_id") Long complaintId,
+        String title,
+        String description,
+        double latitude,
+        double longitude) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\ai\dto\AiClassificationResponse.java ==========
+package com.civicpulse.ai.dto;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+/**
+ * Response of /api/v1/classify. One call yields category, priority and department recommendation.
+ * category is one of ROAD_DAMAGE, GARBAGE, WATER_SUPPLY, DRAINAGE, STREETLIGHT, SANITATION, OTHER;
+ * priority one of LOW, MEDIUM, HIGH, CRITICAL; department_code a department code; confidence 0..1.
+ */
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record AiClassificationResponse(
+        String category,
+        String priority,
+        @JsonProperty("department_code") String departmentCode,
+        Double confidence,
+        @JsonProperty("model_version") String modelVersion) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\ai\dto\AiComplaintPayload.java ==========
+package com.civicpulse.ai.dto;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record AiComplaintPayload(
+        Long id,
+        String title,
+        String description,
+        double latitude,
+        double longitude,
+        @JsonProperty("created_at") String createdAt) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\ai\dto\AiDuplicateRequest.java ==========
+package com.civicpulse.ai.dto;
+
+import java.util.List;
+
+/** POST {AI_BASE_URL}/api/v1/duplicates */
+public record AiDuplicateRequest(AiComplaintPayload complaint, List<AiComplaintPayload> candidates) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\ai\dto\AiDuplicateResponse.java ==========
+package com.civicpulse.ai.dto;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.List;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record AiDuplicateResponse(List<Match> matches) {
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Match(@JsonProperty("complaint_id") Long complaintId, Double similarity) {
+    }
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\ai\dto\AiPredictionResponse.java ==========
+package com.civicpulse.ai.dto;
+
+import com.civicpulse.ai.enums.AiPredictionStatus;
+import com.civicpulse.ai.enums.AiReviewStatus;
+import com.civicpulse.complaint.dto.DepartmentRef;
+import com.civicpulse.complaint.enums.Category;
+import com.civicpulse.complaint.enums.Priority;
+import java.math.BigDecimal;
+import java.time.Instant;
+
+public record AiPredictionResponse(
+        Long id,
+        Long complaintId,
+        AiPredictionStatus status,
+        Category predictedCategory,
+        Priority predictedPriority,
+        DepartmentRef recommendedDepartment,
+        BigDecimal confidence,
+        String modelVersion,
+        String failureReason,
+        AiReviewStatus reviewStatus,
+        Category correctedCategory,
+        Priority correctedPriority,
+        DepartmentRef correctedDepartment,
+        Instant reviewedAt,
+        String reviewNotes,
+        Instant createdAt) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\ai\dto\AiReviewDecision.java ==========
+package com.civicpulse.ai.dto;
+
+public enum AiReviewDecision {
+    ACCEPT,
+    CORRECT,
+    REJECT
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\ai\dto\AiReviewRequest.java ==========
+package com.civicpulse.ai.dto;
+
+import com.civicpulse.complaint.enums.Category;
+import com.civicpulse.complaint.enums.Priority;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+/** ACCEPT / REJECT need only the decision; CORRECT needs at least one of category, priority, departmentId. */
+public record AiReviewRequest(
+        @NotNull AiReviewDecision decision,
+        Category category,
+        Priority priority,
+        Long departmentId,
+        @Size(max = 1000) String notes) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\ai\dto\DuplicateDecision.java ==========
+package com.civicpulse.ai.dto;
+
+public enum DuplicateDecision {
+    CONFIRM,
+    DISMISS
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\ai\dto\DuplicateLinkResponse.java ==========
+package com.civicpulse.ai.dto;
+
+import com.civicpulse.ai.enums.DuplicateReviewStatus;
+import com.civicpulse.complaint.enums.ComplaintStatus;
+import java.math.BigDecimal;
+import java.time.Instant;
+
+public record DuplicateLinkResponse(
+        Long id,
+        Long complaintId,
+        Candidate candidate,
+        BigDecimal similarityScore,
+        DuplicateReviewStatus reviewStatus,
+        Instant createdAt) {
+
+    public record Candidate(Long id, String complaintNumber, String title, ComplaintStatus status) {
+    }
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\ai\dto\DuplicateReviewRequest.java ==========
+package com.civicpulse.ai.dto;
+
+import jakarta.validation.constraints.NotNull;
+
+public record DuplicateReviewRequest(@NotNull DuplicateDecision decision) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\analytics\dto\AnalyticsFilter.java ==========
+package com.civicpulse.analytics.dto;
+
+import java.time.Instant;
+
+/** Resolved filter: optional [from, toExclusive) creation window and optional department scope. */
+public record AnalyticsFilter(Instant from, Instant toExclusive, Long departmentId) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\analytics\dto\DistributionItem.java ==========
+package com.civicpulse.analytics.dto;
+
+public record DistributionItem(String key, String label, long count) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\analytics\dto\Granularity.java ==========
+package com.civicpulse.analytics.dto;
+
+public enum Granularity {
+    DAY("%Y-%m-%d"),
+    WEEK("%x-W%v"),
+    MONTH("%Y-%m");
+
+    private final String mysqlFormat;
+
+    Granularity(String mysqlFormat) {
+        this.mysqlFormat = mysqlFormat;
+    }
+
+    /** Fixed, enum-controlled DATE_FORMAT pattern (never user input). */
+    public String mysqlFormat() {
+        return mysqlFormat;
+    }
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\analytics\dto\ResolutionTimeResponse.java ==========
+package com.civicpulse.analytics.dto;
+
+import java.util.List;
+
+public record ResolutionTimeResponse(
+        long resolvedCount,
+        double averageHours,
+        double minHours,
+        double maxHours,
+        List<CategoryAverage> byCategory) {
+
+    public record CategoryAverage(String category, long resolvedCount, double averageHours) {
+    }
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\analytics\dto\SummaryResponse.java ==========
+package com.civicpulse.analytics.dto;
+
+import com.civicpulse.complaint.enums.ComplaintStatus;
+import java.util.Map;
+
+/** pending = SUBMITTED, UNDER_REVIEW, ASSIGNED, IN_PROGRESS, REOPENED; resolved = RESOLVED + CLOSED. */
+public record SummaryResponse(
+        long total,
+        long pending,
+        long resolved,
+        long rejected,
+        Map<ComplaintStatus, Long> byStatus) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\analytics\dto\TrendPoint.java ==========
+package com.civicpulse.analytics.dto;
+
+public record TrendPoint(String period, long created, long resolved) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\assignment\dto\AssignmentResponse.java ==========
+package com.civicpulse.assignment.dto;
+
+import com.civicpulse.complaint.dto.DepartmentRef;
+import com.civicpulse.complaint.dto.UserRef;
+import java.time.Instant;
+
+public record AssignmentResponse(
+        Long id,
+        Long complaintId,
+        DepartmentRef department,
+        UserRef officer,
+        UserRef assignedBy,
+        Instant assignedAt,
+        Instant unassignedAt,
+        boolean active,
+        String remarks) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\assignment\dto\AssignRequest.java ==========
+package com.civicpulse.assignment.dto;
+
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+/** officerId is optional: a complaint can first be routed to a department, then to an officer. */
+public record AssignRequest(
+        @NotNull Long departmentId,
+        Long officerId,
+        @Size(max = 1000) String remarks) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\assignment\dto\WorkloadResponse.java ==========
+package com.civicpulse.assignment.dto;
+
+import com.civicpulse.complaint.enums.ComplaintStatus;
+import java.util.List;
+import java.util.Map;
+
+public record WorkloadResponse(
+        Long departmentId,
+        String departmentName,
+        long totalComplaints,
+        long openComplaints,
+        Map<ComplaintStatus, Long> byStatus,
+        List<OfficerWorkload> officers) {
+
+    public record OfficerWorkload(Long officerId, String officerName, long openComplaints) {
+    }
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\auth\dto\AuthResponse.java ==========
+package com.civicpulse.auth.dto;
+
+import com.civicpulse.user.dto.UserResponse;
+
+public record AuthResponse(String accessToken, String tokenType, long expiresInSeconds, UserResponse user) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\auth\dto\LoginRequest.java ==========
+package com.civicpulse.auth.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+
+public record LoginRequest(
+        @NotBlank @Email String email,
+        @NotBlank String password) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\complaint\dto\AttachmentResponse.java ==========
+package com.civicpulse.complaint.dto;
+
+import java.time.Instant;
+
+public record AttachmentResponse(
+        Long id,
+        String originalName,
+        String contentType,
+        long sizeBytes,
+        String downloadUrl,
+        Instant uploadedAt) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\complaint\dto\ChangeStatusRequest.java ==========
+package com.civicpulse.complaint.dto;
+
+import com.civicpulse.complaint.enums.ComplaintStatus;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+public record ChangeStatusRequest(
+        @NotNull ComplaintStatus newStatus,
+        @Size(max = 1000) String remarks) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\complaint\dto\ClassificationUpdateRequest.java ==========
+package com.civicpulse.complaint.dto;
+
+import com.civicpulse.complaint.enums.Category;
+import com.civicpulse.complaint.enums.Priority;
+
+/** Admin override of category and/or priority. At least one field must be provided. */
+public record ClassificationUpdateRequest(Category category, Priority priority) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\complaint\dto\ComplaintResponse.java ==========
+package com.civicpulse.complaint.dto;
+
+import com.civicpulse.complaint.enums.Category;
+import com.civicpulse.complaint.enums.ComplaintStatus;
+import com.civicpulse.complaint.enums.Priority;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+public record ComplaintResponse(
+        Long id,
+        String complaintNumber,
+        String title,
+        String description,
+        Category category,
+        Priority priority,
+        ComplaintStatus status,
+        BigDecimal latitude,
+        BigDecimal longitude,
+        String addressText,
+        UserRef citizen,
+        DepartmentRef department,
+        UserRef officer,
+        Long duplicateOfId,
+        int reopenCount,
+        Instant resolvedAt,
+        Instant closedAt,
+        Instant createdAt,
+        Instant updatedAt,
+        List<AttachmentResponse> attachments) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\complaint\dto\ComplaintSearchCriteria.java ==========
+package com.civicpulse.complaint.dto;
+
+import com.civicpulse.complaint.enums.Category;
+import com.civicpulse.complaint.enums.ComplaintStatus;
+import com.civicpulse.complaint.enums.Priority;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+/** Internal, already-scoped search filter consumed by {@code ComplaintSpecifications}. */
+public record ComplaintSearchCriteria(
+        List<ComplaintStatus> statuses,
+        List<Category> categories,
+        List<Priority> priorities,
+        Long departmentId,
+        Long officerId,
+        Long citizenId,
+        String keyword,
+        Instant createdFrom,
+        Instant createdToExclusive,
+        BigDecimal minLat,
+        BigDecimal maxLat,
+        BigDecimal minLng,
+        BigDecimal maxLng) {
+
+    public ComplaintSearchCriteria withDepartmentId(Long id) {
+        return new ComplaintSearchCriteria(statuses, categories, priorities, id, officerId, citizenId, keyword,
+                createdFrom, createdToExclusive, minLat, maxLat, minLng, maxLng);
+    }
+
+    public ComplaintSearchCriteria withCitizenId(Long id) {
+        return new ComplaintSearchCriteria(statuses, categories, priorities, departmentId, officerId, id, keyword,
+                createdFrom, createdToExclusive, minLat, maxLat, minLng, maxLng);
+    }
+
+    public ComplaintSearchCriteria withOfficerId(Long id) {
+        return new ComplaintSearchCriteria(statuses, categories, priorities, departmentId, id, citizenId, keyword,
+                createdFrom, createdToExclusive, minLat, maxLat, minLng, maxLng);
+    }
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\complaint\dto\ComplaintSearchRequest.java ==========
+package com.civicpulse.complaint.dto;
+
+import com.civicpulse.complaint.enums.Category;
+import com.civicpulse.complaint.enums.ComplaintStatus;
+import com.civicpulse.complaint.enums.Priority;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import org.springframework.format.annotation.DateTimeFormat;
+
+/** Query-string filters, pagination and sorting for complaint lists. All fields are optional. */
+public record ComplaintSearchRequest(
+        List<ComplaintStatus> status,
+        List<Category> category,
+        List<Priority> priority,
+        Long departmentId,
+        Long officerId,
+        String keyword,
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdFrom,
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdTo,
+        BigDecimal minLat,
+        BigDecimal maxLat,
+        BigDecimal minLng,
+        BigDecimal maxLng,
+        Integer page,
+        Integer size,
+        String sortBy,
+        String direction) {
+
+    public ComplaintSearchCriteria toCriteria() {
+        return new ComplaintSearchCriteria(
+                status, category, priority, departmentId, officerId, null, keyword,
+                createdFrom == null ? null : createdFrom.atStartOfDay().toInstant(ZoneOffset.UTC),
+                createdTo == null ? null : createdTo.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC),
+                minLat, maxLat, minLng, maxLng);
+    }
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\complaint\dto\ComplaintSnapshot.java ==========
+package com.civicpulse.complaint.dto;
+
+import com.civicpulse.complaint.enums.Category;
+import java.time.Instant;
+
+/** Lightweight, detached view of a complaint for other modules (AI) so they never touch entities. */
+public record ComplaintSnapshot(
+        Long id,
+        String title,
+        String description,
+        double latitude,
+        double longitude,
+        Category category,
+        Instant createdAt) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\complaint\dto\ComplaintSummaryResponse.java ==========
+package com.civicpulse.complaint.dto;
+
+import com.civicpulse.complaint.enums.Category;
+import com.civicpulse.complaint.enums.ComplaintStatus;
+import com.civicpulse.complaint.enums.Priority;
+import java.math.BigDecimal;
+import java.time.Instant;
+
+public record ComplaintSummaryResponse(
+        Long id,
+        String complaintNumber,
+        String title,
+        Category category,
+        Priority priority,
+        ComplaintStatus status,
+        BigDecimal latitude,
+        BigDecimal longitude,
+        DepartmentRef department,
+        UserRef officer,
+        Instant createdAt) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\complaint\dto\CreateComplaintRequest.java ==========
+package com.civicpulse.complaint.dto;
+
+import com.civicpulse.complaint.enums.Category;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+
+/** Category is optional: when omitted the AI service (or an administrator) classifies the complaint. */
+public record CreateComplaintRequest(
+        @NotBlank @Size(max = 200) String title,
+        @NotBlank @Size(min = 10, max = 5000) String description,
+        @NotNull @DecimalMin("-90.0") @DecimalMax("90.0") BigDecimal latitude,
+        @NotNull @DecimalMin("-180.0") @DecimalMax("180.0") BigDecimal longitude,
+        @Size(max = 500) String addressText,
+        Category category) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\complaint\dto\DepartmentRef.java ==========
+package com.civicpulse.complaint.dto;
+
+public record DepartmentRef(Long id, String name, String code) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\complaint\dto\StatusChangeResponse.java ==========
+package com.civicpulse.complaint.dto;
+
+import com.civicpulse.complaint.enums.ComplaintStatus;
+import java.time.Instant;
+
+public record StatusChangeResponse(
+        Long complaintId,
+        ComplaintStatus previousStatus,
+        ComplaintStatus newStatus,
+        Instant changedAt,
+        String remarks) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\complaint\dto\StatusHistoryResponse.java ==========
+package com.civicpulse.complaint.dto;
+
+import com.civicpulse.complaint.enums.ComplaintStatus;
+import java.time.Instant;
+
+public record StatusHistoryResponse(
+        Long id,
+        ComplaintStatus previousStatus,
+        ComplaintStatus newStatus,
+        UserRef changedBy,
+        Instant changedAt,
+        String remarks) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\complaint\dto\UpdateComplaintRequest.java ==========
+package com.civicpulse.complaint.dto;
+
+import com.civicpulse.complaint.enums.Category;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+
+public record UpdateComplaintRequest(
+        @NotBlank @Size(max = 200) String title,
+        @NotBlank @Size(min = 10, max = 5000) String description,
+        @NotNull @DecimalMin("-90.0") @DecimalMax("90.0") BigDecimal latitude,
+        @NotNull @DecimalMin("-180.0") @DecimalMax("180.0") BigDecimal longitude,
+        @Size(max = 500) String addressText,
+        Category category) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\complaint\dto\UserRef.java ==========
+package com.civicpulse.complaint.dto;
+
+public record UserRef(Long id, String fullName) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\complaint\dto\WithdrawRequest.java ==========
+package com.civicpulse.complaint.dto;
+
+import jakarta.validation.constraints.Size;
+
+public record WithdrawRequest(@Size(max = 500) String reason) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\department\dto\AssignOfficerRequest.java ==========
+package com.civicpulse.department.dto;
+
+import jakarta.validation.constraints.NotNull;
+
+public record AssignOfficerRequest(@NotNull Long userId) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\department\dto\DepartmentRequest.java ==========
+package com.civicpulse.department.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+public record DepartmentRequest(
+        @NotBlank @Size(max = 150) String name,
+        @NotBlank @Pattern(regexp = "^[A-Z0-9_]{2,30}$", message = "Code must be 2-30 characters: A-Z, 0-9 and _")
+        String code,
+        @Size(max = 1000) String description,
+        Boolean active) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\department\dto\DepartmentResponse.java ==========
+package com.civicpulse.department.dto;
+
+public record DepartmentResponse(Long id, String name, String code, String description, boolean active) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\location\dto\HotspotResponse.java ==========
+package com.civicpulse.location.dto;
+
+/** One grid cell of the hotspot aggregation; center is the centroid of the complaints inside the cell. */
+public record HotspotResponse(
+        long cellLatIndex,
+        long cellLngIndex,
+        double centerLatitude,
+        double centerLongitude,
+        long count) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\location\dto\LocationFilterRequest.java ==========
+package com.civicpulse.location.dto;
+
+import com.civicpulse.complaint.dto.ComplaintSearchCriteria;
+import com.civicpulse.complaint.enums.Category;
+import com.civicpulse.complaint.enums.ComplaintStatus;
+import com.civicpulse.complaint.enums.Priority;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import org.springframework.format.annotation.DateTimeFormat;
+
+/** Geographic bounding box plus the usual complaint filters. */
+public record LocationFilterRequest(
+        BigDecimal minLat,
+        BigDecimal maxLat,
+        BigDecimal minLng,
+        BigDecimal maxLng,
+        List<ComplaintStatus> status,
+        List<Category> category,
+        List<Priority> priority,
+        Long departmentId,
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdFrom,
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdTo,
+        Integer limit,
+        Double cellSize,
+        Integer minCount) {
+
+    public ComplaintSearchCriteria toCriteria() {
+        return new ComplaintSearchCriteria(status, category, priority, departmentId, null, null, null,
+                createdFrom == null ? null : createdFrom.atStartOfDay().toInstant(ZoneOffset.UTC),
+                createdTo == null ? null : createdTo.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC),
+                minLat, maxLat, minLng, maxLng);
+    }
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\location\dto\MapMarkerResponse.java ==========
+package com.civicpulse.location.dto;
+
+import com.civicpulse.complaint.enums.Category;
+import com.civicpulse.complaint.enums.ComplaintStatus;
+import com.civicpulse.complaint.enums.Priority;
+import java.math.BigDecimal;
+
+/** Minimal payload for rendering one pin on the React map. */
+public record MapMarkerResponse(
+        Long id,
+        String complaintNumber,
+        String title,
+        BigDecimal latitude,
+        BigDecimal longitude,
+        Category category,
+        Priority priority,
+        ComplaintStatus status) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\location\dto\MapMarkersResponse.java ==========
+package com.civicpulse.location.dto;
+
+import java.util.List;
+
+public record MapMarkersResponse(List<MapMarkerResponse> markers, int returned, long total, boolean truncated) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\user\dto\ChangePasswordRequest.java ==========
+package com.civicpulse.user.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record ChangePasswordRequest(
+        @NotBlank String currentPassword,
+        @NotBlank @Size(min = 8, max = 72, message = "Password must be 8-72 characters") String newPassword) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\user\dto\CreateUserRequest.java ==========
+package com.civicpulse.user.dto;
+
+import com.civicpulse.user.entity.Role;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+/** Admin-only: create an account with any role. departmentId is required for DEPARTMENT_OFFICER. */
+public record CreateUserRequest(
+        @NotBlank @Email @Size(max = 255) String email,
+        @NotBlank @Size(min = 8, max = 72) String password,
+        @NotBlank @Size(max = 150) String fullName,
+        @Pattern(regexp = "^[+]?[0-9 ()-]{7,20}$", message = "Invalid phone number") String phone,
+        @NotNull Role role,
+        Long departmentId) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\user\dto\RegisterRequest.java ==========
+package com.civicpulse.user.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+public record RegisterRequest(
+        @NotBlank @Email @Size(max = 255) String email,
+        @NotBlank @Size(min = 8, max = 72, message = "Password must be 8-72 characters") String password,
+        @NotBlank @Size(max = 150) String fullName,
+        @Pattern(regexp = "^[+]?[0-9 ()-]{7,20}$", message = "Invalid phone number") String phone) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\user\dto\UpdateProfileRequest.java ==========
+package com.civicpulse.user.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+public record UpdateProfileRequest(
+        @NotBlank @Size(max = 150) String fullName,
+        @Pattern(regexp = "^[+]?[0-9 ()-]{7,20}$", message = "Invalid phone number") String phone) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\user\dto\UpdateRoleRequest.java ==========
+package com.civicpulse.user.dto;
+
+import com.civicpulse.user.entity.Role;
+import jakarta.validation.constraints.NotNull;
+
+public record UpdateRoleRequest(@NotNull Role role, Long departmentId) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\user\dto\UpdateStatusRequest.java ==========
+package com.civicpulse.user.dto;
+
+import jakarta.validation.constraints.NotNull;
+
+public record UpdateStatusRequest(@NotNull Boolean enabled) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\user\dto\UserResponse.java ==========
+package com.civicpulse.user.dto;
+
+import com.civicpulse.user.entity.Role;
+import java.time.Instant;
+
+public record UserResponse(
+        Long id,
+        String email,
+        String fullName,
+        String phone,
+        Role role,
+        Long departmentId,
+        boolean enabled,
+        Instant createdAt) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\verification\dto\EvidenceDecision.java ==========
+package com.civicpulse.verification.dto;
+
+public enum EvidenceDecision {
+    APPROVE,
+    REJECT
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\verification\dto\EvidenceResponse.java ==========
+package com.civicpulse.verification.dto;
+
+import com.civicpulse.complaint.dto.UserRef;
+import com.civicpulse.verification.enums.EvidenceReviewStatus;
+import java.time.Instant;
+
+public record EvidenceResponse(
+        Long id,
+        Long complaintId,
+        UserRef uploadedBy,
+        String originalName,
+        String contentType,
+        long sizeBytes,
+        String downloadUrl,
+        String description,
+        EvidenceReviewStatus reviewStatus,
+        UserRef reviewedBy,
+        Instant reviewedAt,
+        String reviewRemarks,
+        Instant createdAt) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\verification\dto\EvidenceReviewRequest.java ==========
+package com.civicpulse.verification.dto;
+
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+/** remarks are mandatory when rejecting. */
+public record EvidenceReviewRequest(
+        @NotNull EvidenceDecision decision,
+        @Size(max = 1000) String remarks) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\verification\dto\FeedbackRequest.java ==========
+package com.civicpulse.verification.dto;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+public record FeedbackRequest(
+        @NotNull @Min(1) @Max(5) Integer rating,
+        @Size(max = 1000) String comment,
+        @NotNull Boolean satisfied) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\verification\dto\FeedbackResponse.java ==========
+package com.civicpulse.verification.dto;
+
+import java.time.Instant;
+
+public record FeedbackResponse(
+        Long id,
+        Long complaintId,
+        int rating,
+        String comment,
+        boolean satisfied,
+        Instant createdAt,
+        Instant updatedAt) {
+}
+
+
+========== C:\Users\nirma\Desktop\CivicPulse-AI\civicpulse-backend\src\main\java\com\civicpulse\verification\dto\ReopenRequest.java ==========
+package com.civicpulse.verification.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record ReopenRequest(@NotBlank @Size(max = 1000) String reason) {
+}
